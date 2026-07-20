@@ -1,0 +1,39 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: cre_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cre}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cre}
+      POSTGRES_DB: ${POSTGRES_DB:-cre}
+    ports:
+      # Host port 5433 to avoid conflict with native PostgreSQL 16 on this machine.
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - cre_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cre} -d ${POSTGRES_DB:-cre}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: cre_redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - cre_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  cre_pgdata:
+  cre_redisdata:
