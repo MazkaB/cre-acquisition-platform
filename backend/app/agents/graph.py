@@ -88,10 +88,29 @@ def _reporting_node(state: AgentState, db: Session) -> AgentState:
 
 
 def _score_gate(state: AgentState) -> str:
-    """Conditional edge: continue to outreach only if score >= threshold."""
+    """Conditional edge: continue to outreach only if score >= threshold.
+
+    BYOK: threshold read from settings table; falls back to settings.score_threshold.
+    """
     scoring = state.get("scoring", {}) or {}
     score = scoring.get("acquisition_score")
-    if score is None or score < settings.score_threshold:
+    # Try BYOK threshold first
+    threshold = settings.score_threshold
+    try:
+        from app.db.session import SessionLocal
+        from app.services.settings_service import scoring_config
+
+        db = SessionLocal()
+        try:
+            cfg = scoring_config(db)
+            t = cfg.get("threshold")
+            if isinstance(t, (int, float)):
+                threshold = float(t)
+        finally:
+            db.close()
+    except Exception:
+        pass
+    if score is None or score < threshold:
         return "skip_outreach"
     return "do_outreach"
 

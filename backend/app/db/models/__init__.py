@@ -6,7 +6,10 @@ from app.db.models.campaign import Campaign
 from app.db.models.owner import Owner
 from app.db.models.outreach import Outreach
 from app.db.models.property import Property
-from app.db.models.scoring_run import ScoringRun, PropertyScore
+from app.db.models.property_note import PropertyFavorite, PropertyNote
+from app.db.models.saved_search import SavedSearch
+from app.db.models.scoring_run import PropertyScore, ScoringRun
+from app.db.models.settings import Setting
 from app.db.models.user import User
 
 __all__ = [
@@ -17,7 +20,11 @@ __all__ = [
     "Owner",
     "Outreach",
     "Property",
+    "PropertyFavorite",
+    "PropertyNote",
     "PropertyScore",
+    "SavedSearch",
     "ScoringRun",
+    "Setting",
     "User",
 ]

@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Body, Depends, HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -157,6 +158,27 @@ def export_csv(body: ExportRequest, db: Session = DbDep):
         media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@router.post("/{outreach_id}/send")
+def send_email(outreach_id: uuid.UUID, db: Session = DbDep):
+    """Send one outreach email via configured SMTP (BYOK). Requires email.provider=smtp in Settings."""
+    from app.services.email_send import EmailSendError, send_outreach_email
+    try:
+        result = send_outreach_email(db, str(outreach_id))
+        return result
+    except EmailSendError as exc:
+        raise HTTPException(400, str(exc))
+
+
+@router.post("/send-batch")
+def send_batch(body: dict = Body(...), db: Session = DbDep):
+    """Send multiple emails via SMTP. Body: {"outreach_ids": ["uuid1", "uuid2"]}"""
+    from app.services.email_send import send_batch
+    ids = body.get("outreach_ids", [])
+    if not isinstance(ids, list) or not ids:
+        raise HTTPException(400, "outreach_ids must be a non-empty list")
+    return send_batch(db, ids)
 
 
 # ----- Campaigns -----

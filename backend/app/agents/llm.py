@@ -36,37 +36,81 @@ _client = None
 
 
 def _get_client():
-    """Build a genai.Client. Tries Vertex AI first (ADC), then API key."""
-    global _client
+    """Build a genai.Client. Tries Vertex AI first (ADC), then API key.
+
+    BYOK: prefers settings from DB (settings_service.llm_config), falls back
+    to env vars / .env file.
+    """
+    global _client, _client_signature
     if _client is not None:
         return _client
     if not GENAI_AVAILABLE:
         raise RuntimeError("google-genai SDK not installed")
 
-    # Vertex AI path: requires ADC (gcloud auth application-default login).
-    # No GEMINI_API_KEY needed; uses GOOGLE_APPLICATION_CREDENTIALS env or
-    # the well-known gcloud ADC file at:
-    #   ~/.config/gcloud/application_default_credentials.json (Linux/macOS)
-    #   %APPDATA%\gcloud\application_default_credentials.json (Windows)
-    if settings.use_vertex and settings.vertex_project:
+    # BYOK: read from DB if available (without crashing on missing table —
+    # e.g. during fresh init before migration runs)
+    cfg = _byok_config()
+
+    if cfg["provider"] == "vertex" and cfg.get("vertex_project"):
         _client = genai.Client(
             vertexai=True,
-            project=settings.vertex_project,
-            location=settings.vertex_location,
+            project=cfg["vertex_project"],
+            location=cfg.get("vertex_location", "us-central1"),
         )
         log.info(
             "llm.vertex_initialized",
-            project=settings.vertex_project,
-            location=settings.vertex_location,
+            source=cfg.get("_source", "env"),
+            project=cfg["vertex_project"],
+            location=cfg.get("vertex_location", "us-central1"),
         )
         return _client
 
-    # Gemini Developer API path
-    if not settings.gemini_api_key:
-        raise RuntimeError("Neither Vertex (use_vertex=true, vertex_project) nor GEMINI_API_KEY configured")
-    _client = genai.Client(api_key=settings.gemini_api_key)
-    log.info("llm.apikey_initialized", model=settings.gemini_model)
-    return _client
+    if cfg["provider"] == "gemini" and cfg.get("gemini_api_key"):
+        _client = genai.Client(api_key=cfg["gemini_api_key"])
+        log.info("llm.apikey_initialized", source=cfg.get("_source", "env"), model=cfg["model"])
+        return _client
+
+    # Provider configured but key missing → raise (no fallback to env)
+    raise RuntimeError(
+        f"LLM provider '{cfg['provider']}' selected but credentials incomplete. "
+        f"Configure in /api/v1/settings (UI: Settings page)."
+    )
+
+
+def _byok_config() -> dict:
+    """Read LLM config from DB settings (BYOK). Falls back to env on errors."""
+    from app.config import settings as app_settings
+
+    # Try DB read; if anything fails (table not migrated, no DB, etc.),
+    # fall back to env-based config.
+    try:
+        from app.db.session import SessionLocal
+        from app.services.settings_service import llm_config
+
+        db = SessionLocal()
+        try:
+            cfg = llm_config(db)
+            cfg["_source"] = "db"
+            return cfg
+        finally:
+            db.close()
+    except Exception as exc:
+        log.debug("llm.byok_fallback_to_env", error=str(exc)[:100])
+
+    # Env fallback
+    provider = "vertex" if getattr(app_settings, "use_vertex", False) and getattr(app_settings, "vertex_project", "") else (
+        "gemini" if app_settings.gemini_api_key else "offline"
+    )
+    return {
+        "_source": "env",
+        "provider": provider,
+        "model": app_settings.gemini_model or "gemini-2.5-flash",
+        "gemini_api_key": app_settings.gemini_api_key or "",
+        "vertex_project": getattr(app_settings, "vertex_project", "") or "",
+        "vertex_location": getattr(app_settings, "vertex_location", "us-central1"),
+        "openai_api_key": "",
+        "anthropic_api_key": "",
+    }
 
 
 class LLMResponse(BaseModel):
@@ -87,12 +131,30 @@ _SYSTEM_INSTRUCTION = (
 
 
 def _llm_available() -> bool:
-    """Returns True if either Vertex or Gemini API key is configured."""
+    """Returns True if any LLM provider is configured (BYOK from DB or env)."""
     if not GENAI_AVAILABLE:
         return False
-    if settings.use_vertex and settings.vertex_project:
-        return True
-    return bool(settings.gemini_api_key)
+    try:
+        cfg = _byok_config()
+        if cfg["provider"] == "vertex" and cfg.get("vertex_project"):
+            return True
+        if cfg["provider"] == "gemini" and cfg.get("gemini_api_key"):
+            return True
+        return False
+    except Exception:
+        # Fallback to env check
+        if settings.use_vertex and settings.vertex_project:
+            return True
+        return bool(settings.gemini_api_key)
+
+
+def _current_model() -> str:
+    """Resolve the current model ID (from DB settings or env)."""
+    try:
+        cfg = _byok_config()
+        return cfg.get("model") or settings.gemini_model or "gemini-2.5-flash"
+    except Exception:
+        return settings.gemini_model or "gemini-2.5-flash"
 
 
 def generate(
@@ -138,7 +200,7 @@ def generate(
 
     try:
         response = client.models.generate_content(
-            model=settings.gemini_model,
+            model=_current_model(),
             contents=parts,
             config=gtypes.GenerateContentConfig(**config_kwargs) if gtypes else None,
         )

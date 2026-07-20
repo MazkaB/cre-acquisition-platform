@@ -11,6 +11,25 @@ import Badge from '@/components/ui/Badge';
 import { ScoreBadge } from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 
+type NoteKind = 'note' | 'task';
+type NoteStatus = 'pending' | 'done';
+
+interface PropertyNoteExt {
+  id: string;
+  property_id: string;
+  kind?: NoteKind;
+  body: string;
+  status?: NoteStatus;
+  due_at?: string | null;
+  author?: string;
+  created_at: string;
+  updated_at?: string;
+}
+
+interface FavoriteCheck {
+  is_favorite: boolean;
+}
+
 const STATUS_OPTIONS = [
   'discovered',
   'analyzing',
@@ -84,6 +103,58 @@ export default function PropertyDetailPage() {
     },
   });
 
+  // ---- Favorite ----
+  const favoriteQuery = useQuery({
+    queryKey: ['favorite-check', id],
+    queryFn: () => apiFetch<FavoriteCheck>(`/favorites/check/${id}`),
+    enabled: !!id,
+  });
+  const favoriteMutation = useMutation({
+    mutationFn: () => apiFetch(`/favorites/${id}`, { method: 'POST' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['favorite-check', id] });
+    },
+  });
+  const isFavorite = favoriteQuery.data?.is_favorite ?? false;
+
+  // ---- Notes & Tasks ----
+  const notesQuery = useQuery({
+    queryKey: ['property-notes', id],
+    queryFn: () => apiFetch<PropertyNoteExt[]>(`/properties/${id}/notes`),
+    enabled: !!id,
+  });
+  const [noteBody, setNoteBody] = useState('');
+  const [noteKind, setNoteKind] = useState<NoteKind>('note');
+
+  const addNoteMutation = useMutation({
+    mutationFn: (input: { kind: NoteKind; body: string }) =>
+      apiFetch<PropertyNoteExt>(`/properties/${id}/notes`, {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['property-notes', id] });
+      setNoteBody('');
+    },
+  });
+  const noteStatusMutation = useMutation({
+    mutationFn: (input: { noteId: string; status: NoteStatus }) =>
+      apiFetch(`/properties/${id}/notes/${input.noteId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: input.status }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['property-notes', id] });
+    },
+  });
+  const deleteNoteMutation = useMutation({
+    mutationFn: (noteId: string) =>
+      apiFetch(`/properties/${id}/notes/${noteId}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['property-notes', id] });
+    },
+  });
+
   const p = propertyQuery.data;
   const insights = insightsQuery.data;
   const owner: Owner | null | undefined = p?.owner;
@@ -108,6 +179,23 @@ export default function PropertyDetailPage() {
         </div>
         <div className="flex items-center gap-2">
           <ScoreBadge score={p?.acquisition_score} />
+          <Button
+            variant={isFavorite ? 'secondary' : 'ghost'}
+            onClick={() => favoriteMutation.mutate()}
+            loading={favoriteMutation.isPending}
+            disabled={!p || favoriteQuery.isLoading}
+            className={
+              isFavorite
+                ? 'border border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100'
+                : ''
+            }
+            title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+          >
+            <span className={isFavorite ? 'text-amber-500' : 'text-slate-400'}>
+              ★
+            </span>{' '}
+            {isFavorite ? 'Favorited' : 'Favorite'}
+          </Button>
           <Button
             onClick={() => pipelineMutation.mutate()}
             loading={pipelineMutation.isPending}
@@ -342,6 +430,156 @@ export default function PropertyDetailPage() {
               {JSON.stringify(pipelineResult, null, 2)}
             </pre>
           )}
+        </Card>
+      )}
+
+      {/* Notes & Tasks */}
+      {p && (
+        <Card
+          title="Notes & Tasks"
+          subtitle="Capture due diligence notes and follow-up tasks"
+        >
+          <div className="space-y-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+              <select
+                className={`${inputCls} sm:w-28`}
+                value={noteKind}
+                onChange={(e) => setNoteKind(e.target.value as NoteKind)}
+              >
+                <option value="note">Note</option>
+                <option value="task">Task</option>
+              </select>
+              <textarea
+                className={`${inputCls} min-h-[60px] flex-1`}
+                placeholder={
+                  noteKind === 'task'
+                    ? 'Describe the task to complete…'
+                    : 'Write a note about this property…'
+                }
+                value={noteBody}
+                onChange={(e) => setNoteBody(e.target.value)}
+              />
+              <Button
+                onClick={() =>
+                  noteBody.trim() &&
+                  addNoteMutation.mutate({
+                    kind: noteKind,
+                    body: noteBody.trim(),
+                  })
+                }
+                loading={addNoteMutation.isPending}
+                disabled={!noteBody.trim()}
+              >
+                Add note
+              </Button>
+            </div>
+            {addNoteMutation.isError && (
+              <div className="text-xs text-rose-600">
+                {String((addNoteMutation.error as Error).message)}
+              </div>
+            )}
+
+            {notesQuery.isLoading ? (
+              <div className="py-4 text-center text-sm text-slate-400">
+                Loading…
+              </div>
+            ) : notesQuery.error ? (
+              <div className="text-sm text-rose-600">
+                {String((notesQuery.error as Error).message)}
+              </div>
+            ) : !notesQuery.data || notesQuery.data.length === 0 ? (
+              <div className="py-6 text-center text-sm text-slate-400">
+                No notes or tasks yet.
+              </div>
+            ) : (
+              <ul className="divide-y divide-slate-100">
+                {[...notesQuery.data]
+                  .sort(
+                    (a, b) =>
+                      new Date(b.created_at).getTime() -
+                      new Date(a.created_at).getTime(),
+                  )
+                  .map((n) => {
+                    const isTask = (n.kind || 'note') === 'task';
+                    const done = n.status === 'done';
+                    return (
+                      <li
+                        key={n.id}
+                        className="flex items-start gap-3 py-2 text-sm"
+                      >
+                        {isTask ? (
+                          <input
+                            type="checkbox"
+                            className="mt-1 h-4 w-4 cursor-pointer rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                            checked={done}
+                            onChange={() =>
+                              noteStatusMutation.mutate({
+                                noteId: n.id,
+                                status: done ? 'pending' : 'done',
+                              })
+                            }
+                            disabled={noteStatusMutation.isPending}
+                            title={done ? 'Mark pending' : 'Mark done'}
+                          />
+                        ) : (
+                          <span className="mt-1 select-none text-xs text-slate-300">
+                            ●
+                          </span>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge color={isTask ? 'amber' : 'gray'}>
+                              {isTask ? 'task' : 'note'}
+                            </Badge>
+                            {isTask && (
+                              <Badge color={done ? 'green' : 'gray'}>
+                                {done ? 'done' : 'pending'}
+                              </Badge>
+                            )}
+                            <span className="text-xs text-slate-400">
+                              {new Date(n.created_at).toLocaleString()}
+                            </span>
+                          </div>
+                          <div
+                            className={`mt-1 text-slate-700 ${
+                              isTask && done ? 'line-through text-slate-400' : ''
+                            }`}
+                          >
+                            {n.body}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="shrink-0 rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          title="Delete"
+                          onClick={() => deleteNoteMutation.mutate(n.id)}
+                          disabled={deleteNoteMutation.isPending}
+                        >
+                          {/* trash icon */}
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <polyline points="3 6 5 6 21 6" />
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                            <path d="M10 11v6M14 11v6" />
+                            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                          </svg>
+                        </button>
+                      </li>
+                    );
+                  })}
+              </ul>
+            )}
+          </div>
         </Card>
       )}
     </div>

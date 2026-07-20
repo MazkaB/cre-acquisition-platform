@@ -76,3 +76,5 @@ vertex-pipeline-result.json
 
 # E2E install (kept e2e-screenshots, ignored node_modules)
 e2e/node_modules/
+vertex-pipeline-result.json
+settings-response.json

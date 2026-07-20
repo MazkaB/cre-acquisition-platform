@@ -87,12 +87,25 @@ def scoring_agent(state: dict, db: Session, *, llm_text: str, llm_parsed: Any) -
 
     # Fallback weighted synthesis if LLM didn't return numeric scores
     if not isinstance(data.get("acquisition_score"), (int, float)):
+        # BYOK: read weights from settings table (user-configurable).
+        # Falls back to _DEFAULT_WEIGHTS if settings unavailable.
+        w = _DEFAULT_WEIGHTS
+        try:
+            from app.services.settings_service import scoring_config
+            cfg = scoring_config(db)
+            user_weights = cfg.get("weights") or {}
+            if isinstance(user_weights, dict) and user_weights:
+                # Validate weights — must have all expected keys
+                merged = {**_DEFAULT_WEIGHTS, **{k: float(v) for k, v in user_weights.items() if k in _DEFAULT_WEIGHTS}}
+                w = merged
+        except Exception:
+            pass
+
         traffic_s = traffic.get("traffic_score", 40)
         accessibility = gis.get("accessibility_score", 40)
         corner = gis.get("corner_value_score", 40)
         development = sat.get("development_score", 40)
         visibility = (corner + accessibility) / 2.0
-        w = _DEFAULT_WEIGHTS
         composite = (
             traffic_s * w["traffic"]
             + visibility * w["visibility"]

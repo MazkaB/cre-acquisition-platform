@@ -16,12 +16,15 @@ const NAV: NavItem[] = [
   { href: '/map', label: 'Interactive Map', icon: '🗺️', group: 'Overview' },
   { href: '/properties', label: 'Property Explorer', icon: '📋', group: 'Overview' },
   { href: '/ranking', label: 'AI Ranking', icon: '🏆', group: 'Overview' },
+  { href: '/compare', label: 'Compare', icon: '⚖️', group: 'Overview' },
   { href: '/outreach', label: 'Campaign Manager', icon: '✉️', group: 'Outreach' },
   { href: '/outreach/approvals', label: 'Approval Queue', icon: '✅', group: 'Outreach' },
   { href: '/campaigns', label: 'Campaigns', icon: '📅', group: 'Outreach' },
   { href: '/crm', label: 'CRM Pipeline', icon: '📊', group: 'CRM' },
+  { href: '/activity', label: 'Activity Feed', icon: '📜', group: 'CRM' },
   { href: '/agents', label: 'Agent Console', icon: '🤖', group: 'System' },
   { href: '/reports', label: 'Reports', icon: '📈', group: 'System' },
+  { href: '/settings', label: 'Settings', icon: '⚙️', group: 'System' },
 ];
 
 export default function Sidebar() {

@@ -18,7 +18,14 @@ from app.api.maps import router as maps_router
 from app.api.owners import router as owners_router
 from app.api.outreach import campaigns_router, router as outreach_router
 from app.api.properties import router as properties_router
+from app.api.property_extras import (
+    compare_router,
+    favorites_router,
+    notes_router,
+    saved_searches_router,
+)
 from app.api.reports import router as reports_router
+from app.api.settings import router as settings_router
 from app.config import settings
 from app.utils.logging import configure_logging, log
 
@@ -74,6 +81,19 @@ async def lifespan(app: FastAPI):
     if settings.auth_disabled:
         log.warning("app.auth_disabled", reason="AUTH_DISABLED=true is set")
 
+    # Seed BYOK default settings on startup (safe — skips existing).
+    try:
+        from app.db.session import SessionLocal
+        from app.services.settings_service import seed_defaults
+
+        db = SessionLocal()
+        try:
+            seed_defaults(db)
+        finally:
+            db.close()
+    except Exception as exc:
+        log.warning("settings.seed_skipped", error=str(exc)[:200])
+
     # Scheduler is optional; only start if Postgres (not in SQLite test mode)
     if not settings.database_url.startswith("sqlite"):
         try:
@@ -113,6 +133,8 @@ app.add_middleware(
         "http://127.0.0.1:3000",
         "http://localhost:3001",
         "http://127.0.0.1:3001",
+        "http://localhost:3002",
+        "http://127.0.0.1:3002",
     ],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
@@ -137,3 +159,8 @@ app.include_router(crm_router, prefix=PREFIX)
 app.include_router(agents_router, prefix=PREFIX)
 app.include_router(maps_router, prefix=PREFIX)
 app.include_router(reports_router, prefix=PREFIX)
+app.include_router(settings_router, prefix=PREFIX)
+app.include_router(notes_router, prefix=PREFIX)
+app.include_router(favorites_router, prefix=PREFIX)
+app.include_router(compare_router, prefix=PREFIX)
+app.include_router(saved_searches_router, prefix=PREFIX)
