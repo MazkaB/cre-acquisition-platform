@@ -60,23 +60,24 @@ export default function RankingPage() {
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {items.map((p, i) => {
           const rank = i + 1;
-          const medal =
+          const rankCls =
             rank === 1
-              ? '🥇'
+              ? 'bg-amber-100 text-amber-700'
               : rank === 2
-                ? '🥈'
+                ? 'bg-slate-100 text-slate-700'
                 : rank === 3
-                  ? '🥉'
-                  : null;
+                  ? 'bg-orange-100 text-orange-700'
+                  : 'bg-slate-100 text-slate-500';
           return (
             <Link key={p.id} href={`/properties/${p.id}`} className="block">
               <Card className="transition hover:border-brand-400 hover:shadow-md">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="text-lg font-bold text-slate-300">
-                      #{rank}
+                    <span
+                      className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${rankCls}`}
+                    >
+                      {rank}
                     </span>
-                    {medal && <span className="text-xl">{medal}</span>}
                   </div>
                   <ScoreBadge score={p.acquisition_score} />
                 </div>

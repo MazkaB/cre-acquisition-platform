@@ -9,6 +9,7 @@ import { CompareProperty, CompareResponse, Property } from '@/lib/types';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
+import Icon from '@/components/ui/Icon';
 
 interface PropsResponse { items: Property[]; total: number; }
 
@@ -183,10 +184,11 @@ function CompareContent() {
                   <Badge color="blue">
                     {id.slice(0, 8)}…
                     <button
-                      className="ml-1 text-brand-700 hover:underline"
+                      className="ml-1 inline-flex items-center text-brand-700 hover:underline"
                       onClick={() => removeId(id)}
+                      aria-label="remove"
                     >
-                      ✕
+                      <Icon name="x" className="h-3 w-3" />
                     </button>
                   </Badge>
                 </li>
@@ -227,7 +229,7 @@ function CompareContent() {
                         onClick={() => removeId(p.id)}
                         aria-label="remove"
                       >
-                        ✕
+                        <Icon name="x" className="h-4 w-4" />
                       </button>
                     </div>
                   </th>

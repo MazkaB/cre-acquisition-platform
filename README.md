@@ -1,12 +1,12 @@
-# 🏢 AI Multi-Agent Commercial Real Estate Acquisition Platform
+# AI Multi-Agent Commercial Real Estate Acquisition Platform
 
-> Open-source, self-hosted, multi-agent platform that automates commercial real estate acquisition: discover parcels → score opportunities → enrich owners → draft outreach → manage the deal pipeline.
+> Open-source, self-hosted, multi-agent platform that automates commercial real estate acquisition: discover parcels, score opportunities, enrich owners, draft outreach, manage the deal pipeline.
 
-**Bring Your Own Key.** Works out-of-the-box with zero API keys (offline demo mode), then unlock real LLM / live email / parcel data by plugging your own keys into the Settings UI.
+**Bring Your Own Key.** Works out-of-the-box with zero API keys (offline demo mode), then unlock real LLM, live email, and parcel data by plugging your own keys into the Settings UI.
 
 ---
 
-## ✨ What it does
+## What it does
 
 A single platform replaces 6+ disconnected tools (GIS, list brokers, skip-trace, ESP, CRM, spreadsheets). 14 specialized AI agents orchestrated by LangGraph run the full acquisition workflow 24/7:
 
@@ -33,7 +33,7 @@ Every agent call is traced with input/output JSON, latency, token count, and cos
 
 ---
 
-## 🚀 Quick start (5 minutes, zero API keys)
+## Quick start (5 minutes, zero API keys)
 
 ```bash
 git clone https://github.com/MazkaB/cre-acquisition-platform.git
@@ -64,7 +64,7 @@ This gets you a fully working demo with synthetic data and offline AI stubs. To 
 
 ---
 
-## 🔌 Bring Your Own Key (BYOK)
+## Bring Your Own Key (BYOK)
 
 Edit `/settings` in the UI. Everything is pluggable:
 
@@ -80,38 +80,26 @@ See **[docs/BYOK.md](docs/BYOK.md)** for setup details and key-rotation guidance
 
 ---
 
-## 📸 Screenshots
+## Screenshots
 
 ### Executive Dashboard — live KPIs, top opportunities, agent activity
-![Dashboard](e2e-screenshots/dashboard.png)
+![Dashboard](e2e-screenshots/clean-01-dashboard.png)
 
-### Interactive Map — Leaflet + OpenStreetMap, color-coded by acquisition score
-![Map](e2e-screenshots/map.png)
+### Property Explorer — filter, sort, bulk select
+![Properties](e2e-screenshots/clean-03-properties.png)
 
-### Property Detail — AI Insights from real LLM + scores breakdown
-![Property Detail](e2e-screenshots/property-detail.png)
-
-### Agent Console — every LangGraph run traced with tokens + cost
-![Agent Console](e2e-screenshots/agent-console.png)
-
-### CRM Pipeline — 8-stage Kanban + Vertex-AI-generated narrative
-![CRM](e2e-screenshots/crm.png)
+### Property Detail — AI Insights + favorite + notes/tasks
+![Property Detail](e2e-screenshots/clean-04-property-detail.png)
 
 ### BYOK Settings — edit LLM/email/parcel/scoring config without touching env files
-![Settings](e2e-screenshots/settings.png)
+![Settings](e2e-screenshots/clean-02-settings.png)
 
 ### Property Comparison — side-by-side score bars for 2-4 properties
-![Compare](e2e-screenshots/compare.png)
-
-### Activity Feed — global audit timeline
-![Activity](e2e-screenshots/activity.png)
-
-### Bulk Actions — select N properties, compare or favorite in one click
-![Bulk Actions](e2e-screenshots/bulk-actions.png)
+![Compare](e2e-screenshots/clean-05-compare.png)
 
 ---
 
-## 🧱 Architecture
+## Architecture
 
 ```
 .
@@ -152,7 +140,7 @@ See **[docs/BYOK.md](docs/BYOK.md)** for setup details and key-rotation guidance
 
 ---
 
-## 🤖 The 14 agents
+## The 14 agents
 
 | # | Agent | Responsibility |
 |---|---|---|
@@ -173,7 +161,7 @@ See **[docs/BYOK.md](docs/BYOK.md)** for setup details and key-rotation guidance
 
 ---
 
-## 🎯 Dashboard modules
+## Dashboard modules
 
 15 routes covering the full lifecycle:
 
@@ -182,7 +170,7 @@ See **[docs/BYOK.md](docs/BYOK.md)** for setup details and key-rotation guidance
 | `/` | Executive Dashboard — KPI cards, top opportunities, recent agent activity, pipeline snapshot |
 | `/map` | Interactive Map — Leaflet + OSM, color-coded by score |
 | `/properties` | Property Explorer — filter, sort, **bulk select** |
-| `/properties/[id]` | Property Detail — Overview, AI Insights, Scores, Owner, **★ Favorite**, **Notes & Tasks** |
+| `/properties/[id]` | Property Detail — Overview, AI Insights, Scores, Owner, ** Favorite**, **Notes & Tasks** |
 | `/ranking` | AI Ranking — sorted by acquisition_score |
 | `/compare` | **Property Comparison** — side-by-side 2-4 properties with best-value highlighting |
 | `/outreach` | Campaign Manager |
@@ -196,7 +184,7 @@ See **[docs/BYOK.md](docs/BYOK.md)** for setup details and key-rotation guidance
 
 ---
 
-## 🔌 API surface
+## API surface
 
 48+ REST endpoints under `/api/v1`. Highlights:
 
@@ -215,7 +203,7 @@ Swagger UI at http://localhost:8000/docs.
 
 ---
 
-## 🛠 Development
+## Development
 
 ### Without Docker (SQLite test mode)
 
@@ -245,7 +233,7 @@ End-to-end pipeline of 12 LLM-backed agents (real Vertex AI `gemini-2.5-flash`):
 
 ---
 
-## 🛡 Security & compliance
+## Security and compliance
 
 - **Auth gating**: explicit `AUTH_DISABLED=true` required to skip auth (default fail-closed); startup refuses non-dev environments with default secrets
 - **Security headers**: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy`, `Referrer-Policy`, `Permissions-Policy`, HSTS in non-dev
@@ -261,34 +249,34 @@ Full security audit: [docs/E2E-SECURITY-IMPROVEMENT-REPORT.md](docs/E2E-SECURITY
 
 ---
 
-## 🗺 Roadmap
+## Roadmap
 
 What's **done** (v1):
-- ✅ 14 agents + LangGraph orchestration
-- ✅ BYOK Settings UI + service
-- ✅ Real Vertex AI integration (verified end-to-end)
-- ✅ Property notes/tasks + favorites + comparison + saved searches
-- ✅ Bulk actions + activity feed
-- ✅ SMTP email send (BYOK)
-- ✅ Custom scoring weights + presets
-- ✅ PostGIS + SQLite fallback
-- ✅ 15 frontend modules
+-  14 agents + LangGraph orchestration
+-  BYOK Settings UI + service
+-  Real Vertex AI integration (verified end-to-end)
+-  Property notes/tasks + favorites + comparison + saved searches
+-  Bulk actions + activity feed
+-  SMTP email send (BYOK)
+-  Custom scoring weights + presets
+-  PostGIS + SQLite fallback
+-  15 frontend modules
 
 What's **next** (v2 — contributions welcome, see [CONTRIBUTING.md](CONTRIBUTING.md)):
-- 🚧 OpenAI + Anthropic LLM providers (keys already in settings schema, adapters TODO)
-- 🚧 Regrid + ATTOM parcel adapters (interface ready, implementations TODO)
-- 🚧 Polygon/radius search on map
-- 🚧 Real Twilio SMS send
-- 🚧 Real satellite imagery (Maxar/Planet)
-- 🚧 Multi-tenant row-level security
-- 🚧 OAuth + multi-user
-- 🚧 KPI timeseries charts
-- 🚧 Test suite (pytest + Playwright)
-- 🚧 CI/CD + Dockerfiles + Terraform
+-  OpenAI + Anthropic LLM providers (keys already in settings schema, adapters TODO)
+-  Regrid + ATTOM parcel adapters (interface ready, implementations TODO)
+-  Polygon/radius search on map
+-  Real Twilio SMS send
+-  Real satellite imagery (Maxar/Planet)
+-  Multi-tenant row-level security
+-  OAuth + multi-user
+-  KPI timeseries charts
+-  Test suite (pytest + Playwright)
+-  CI/CD + Dockerfiles + Terraform
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 PRs welcome! See [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -301,7 +289,7 @@ Top needs:
 
 ---
 
-## 📄 License
+## License
 
 MIT — see [LICENSE](LICENSE).
 
@@ -309,7 +297,7 @@ By contributing, you agree your contributions are licensed under the same terms.
 
 ---
 
-## 🙏 Acknowledgements
+## Acknowledgements
 
 Built with these excellent open-source projects:
 - [LangGraph](https://github.com/langchain-ai/langgraph) — agent orchestration
@@ -322,6 +310,6 @@ Built with these excellent open-source projects:
 
 ---
 
-## ⚠️ Disclaimer
+##  Disclaimer
 
 This software is provided as-is for educational and research purposes. Commercial real estate outreach in the United States is regulated by **TCPA** (telephone), **CAN-SPAM** (email), the **Fair Housing Act** (anti-discrimination in scoring using demographic data), and **state real-estate licensing laws**. The platform includes guardrails (DNC scrubbing, unsubscribe tokens, audit trails) but **you are responsible** for compliance with all applicable laws before deploying. Consult an attorney.

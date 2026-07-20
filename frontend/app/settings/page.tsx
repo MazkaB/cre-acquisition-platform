@@ -7,6 +7,7 @@ import { LlmSummary, Setting } from '@/lib/types';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
+import Icon from '@/components/ui/Icon';
 
 const inputCls =
   'rounded-md border border-slate-300 px-2 py-1 text-sm focus:border-brand-500 focus:outline-none w-full';
@@ -167,9 +168,19 @@ export default function SettingsPage() {
             <div>
               <span className="text-slate-500">API Key:</span>{' '}
               {llmQuery.data?.has_key ? (
-                <Badge color="green">✓ configured</Badge>
+                <Badge color="green">
+                  <span className="inline-flex items-center gap-1">
+                    <Icon name="check" className="h-4 w-4 text-emerald-600" />
+                    configured
+                  </span>
+                </Badge>
               ) : (
-                <Badge color="red">⚠ missing</Badge>
+                <Badge color="red">
+                  <span className="inline-flex items-center gap-1">
+                    <Icon name="warning" className="h-4 w-4 text-rose-600" />
+                    missing
+                  </span>
+                </Badge>
               )}
             </div>
           </div>

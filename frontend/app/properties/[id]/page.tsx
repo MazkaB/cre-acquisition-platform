@@ -10,6 +10,7 @@ import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
 import { ScoreBadge } from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
+import Icon from '@/components/ui/Icon';
 
 type NoteKind = 'note' | 'task';
 type NoteStatus = 'pending' | 'done';
@@ -191,10 +192,14 @@ export default function PropertyDetailPage() {
             }
             title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
           >
-            <span className={isFavorite ? 'text-amber-500' : 'text-slate-400'}>
-              ★
-            </span>{' '}
-            {isFavorite ? 'Favorited' : 'Favorite'}
+            <span className="inline-flex items-center gap-1.5">
+              {isFavorite ? (
+                <Icon name="starFilled" className="h-4 w-4 text-amber-500" />
+              ) : (
+                <Icon name="star" className="h-4 w-4 text-slate-400" />
+              )}
+              {isFavorite ? 'Favorited' : 'Favorite'}
+            </span>
           </Button>
           <Button
             onClick={() => pipelineMutation.mutate()}
@@ -408,15 +413,24 @@ export default function PropertyDetailPage() {
                       {t.agent || `step-${i}`}
                     </span>
                     <span
-                      className={
+                      className={`inline-flex items-center gap-1.5 ${
                         t.status === 'success'
                           ? 'text-emerald-600'
                           : t.status === 'failed'
                             ? 'text-rose-600'
                             : 'text-amber-600'
-                      }
+                      }`}
                     >
-                      ● {t.status}
+                      <span
+                        className={`inline-block h-2 w-2 rounded-full ${
+                          t.status === 'success'
+                            ? 'bg-emerald-500'
+                            : t.status === 'failed'
+                              ? 'bg-rose-500'
+                              : 'bg-amber-500'
+                        }`}
+                      />
+                      {t.status}
                     </span>
                   </div>
                   <span className="text-xs text-slate-500">
@@ -522,9 +536,7 @@ export default function PropertyDetailPage() {
                             title={done ? 'Mark pending' : 'Mark done'}
                           />
                         ) : (
-                          <span className="mt-1 select-none text-xs text-slate-300">
-                            ●
-                          </span>
+                          <span className="mt-1 inline-block h-1.5 w-1.5 shrink-0 select-none rounded-full bg-slate-300" aria-hidden="true" />
                         )}
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -554,25 +566,9 @@ export default function PropertyDetailPage() {
                           title="Delete"
                           onClick={() => deleteNoteMutation.mutate(n.id)}
                           disabled={deleteNoteMutation.isPending}
+                          aria-label="Delete note"
                         >
-                          {/* trash icon */}
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                          >
-                            <polyline points="3 6 5 6 21 6" />
-                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                            <path d="M10 11v6M14 11v6" />
-                            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                          </svg>
+                          <Icon name="trash" className="h-3.5 w-3.5" />
                         </button>
                       </li>
                     );

@@ -109,15 +109,24 @@ export default function ExecutiveDashboard() {
                   <div>
                     <span className="font-mono">{r.agent_name}</span>{' '}
                     <span
-                      className={
+                      className={`inline-flex items-center gap-1.5 ${
                         r.status === 'success'
                           ? 'text-emerald-600'
                           : r.status === 'failed'
                             ? 'text-rose-600'
                             : 'text-amber-600'
-                      }
+                      }`}
                     >
-                      ● {r.status}
+                      <span
+                        className={`inline-block h-2 w-2 rounded-full ${
+                          r.status === 'success'
+                            ? 'bg-emerald-500'
+                            : r.status === 'failed'
+                              ? 'bg-rose-500'
+                              : 'bg-amber-500'
+                        }`}
+                      />
+                      {r.status}
                     </span>
                   </div>
                   <div className="text-slate-500">

@@ -10,6 +10,7 @@ import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
 import { ScoreBadge } from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
+import Icon from '@/components/ui/Icon';
 
 interface PropsResponse {
   items: Property[];
@@ -368,7 +369,10 @@ export default function PropertyExplorer() {
               loading={addFavoritesMutation.isPending}
               className="border border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100"
             >
-              ★ Add to Favorites
+              <span className="inline-flex items-center gap-1.5">
+                <Icon name="star" className="h-4 w-4" />
+                Add to Favorites
+              </span>
             </Button>
             <Button variant="ghost" onClick={clearSelection}>
               Clear selection
